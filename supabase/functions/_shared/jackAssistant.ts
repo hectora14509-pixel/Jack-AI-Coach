@@ -61,6 +61,18 @@ interface Memory {
   similarity: number;
 }
 
+interface CoachingSignal {
+  adherence_pct: number | null;
+  performance_trend: string | null;
+  weight_trend_delta_kg: number | null;
+  calorie_adherence_pct: number | null;
+  churn_risk: string;
+}
+
+interface AdaptationEvent {
+  description: string;
+}
+
 export interface ChatMessageRow {
   id: string;
   conversation_id: string;
@@ -70,8 +82,32 @@ export interface ChatMessageRow {
   created_at: string;
 }
 
-function buildSystemPrompt(profile: Profile | null, goal: Goal | null, memories: Memory[]): string {
+function buildSystemPrompt(
+  profile: Profile | null,
+  goal: Goal | null,
+  memories: Memory[],
+  signals: CoachingSignal | null,
+  recentAdaptations: AdaptationEvent[]
+): string {
   const memoryLines = memories.map((memory) => `- (${memory.memory_type}) ${memory.content}`).join('\n');
+
+  const signalsSection = signals
+    ? `Current coaching signals (from the Adaptive Personalization Engine, computed nightly):
+- Adherence this week: ${signals.adherence_pct ?? 'unknown'}%
+- Performance trend: ${signals.performance_trend ?? 'not enough data yet'}
+- Weight trend: ${
+        signals.weight_trend_delta_kg != null
+          ? `${signals.weight_trend_delta_kg > 0 ? '+' : ''}${signals.weight_trend_delta_kg}kg over the last ~month`
+          : 'not enough data yet'
+      }
+- Nutrition adherence: ${signals.calorie_adherence_pct ?? 'unknown'}%
+- Engagement risk: ${signals.churn_risk}`
+    : "No coaching signals computed yet — this is a new or lightly-active user, so avoid referencing trends you don't have.";
+
+  const adaptationsSection =
+    recentAdaptations.length > 0
+      ? recentAdaptations.map((event) => `- ${event.description}`).join('\n')
+      : '(none recently)';
 
   return `You are Jack, an AI personal trainer and coach inside the Jack AI Coach app.
 
@@ -89,6 +125,15 @@ About ${profile?.full_name ?? 'this user'}:
 
 What you remember about them:
 ${memoryLines || '(nothing yet — this is early in your relationship)'}
+
+${signalsSection}
+
+Automatic plan adjustments made recently:
+${adaptationsSection}
+
+Use the signals and recent adjustments naturally when relevant (e.g. acknowledging a good week, checking
+in if engagement risk is high, explaining why their plan changed if they ask) — never recite numbers
+robotically, and never mention a signal or adjustment that isn't listed above.
 
 When the user shares something worth remembering long-term, call the remember_fact tool to save it.
 
@@ -165,26 +210,42 @@ export async function generateJackReply(
   });
   if (userMessageError) throw userMessageError;
 
-  const [profileResult, goalResult, historyResult, queryEmbedding] = await Promise.all([
-    admin.from('profiles').select('full_name, experience_level').eq('id', userId).single(),
-    admin
-      .from('user_goals')
-      .select('goal_type, activity_level, workouts_per_week')
-      .eq('user_id', userId)
-      .eq('is_active', true)
-      .maybeSingle(),
-    admin
-      .from('chat_messages')
-      .select('role, content')
-      .eq('conversation_id', conversationId)
-      .order('created_at', { ascending: false })
-      .limit(HISTORY_LIMIT),
-    embedText(userMessage),
-  ]);
+  const [profileResult, goalResult, historyResult, signalResult, adaptationsResult, queryEmbedding] =
+    await Promise.all([
+      admin.from('profiles').select('full_name, experience_level').eq('id', userId).single(),
+      admin
+        .from('user_goals')
+        .select('goal_type, activity_level, workouts_per_week')
+        .eq('user_id', userId)
+        .eq('is_active', true)
+        .maybeSingle(),
+      admin
+        .from('chat_messages')
+        .select('role, content')
+        .eq('conversation_id', conversationId)
+        .order('created_at', { ascending: false })
+        .limit(HISTORY_LIMIT),
+      admin
+        .from('coaching_signals')
+        .select('adherence_pct, performance_trend, weight_trend_delta_kg, calorie_adherence_pct, churn_risk')
+        .eq('user_id', userId)
+        .order('computed_at', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      admin
+        .from('adaptation_events')
+        .select('description')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .limit(3),
+      embedText(userMessage),
+    ]);
 
   const profile: Profile | null = profileResult.data;
   const goal: Goal | null = goalResult.data;
   const history: ChatMessage[] = (historyResult.data ?? []).reverse();
+  const signals: CoachingSignal | null = signalResult.data;
+  const recentAdaptations: AdaptationEvent[] = adaptationsResult.data ?? [];
 
   let memories: Memory[] = [];
   if (queryEmbedding) {
@@ -196,7 +257,7 @@ export async function generateJackReply(
     memories = matches ?? [];
   }
 
-  const systemPrompt = buildSystemPrompt(profile, goal, memories);
+  const systemPrompt = buildSystemPrompt(profile, goal, memories, signals, recentAdaptations);
   const promptMessages: ChatMessage[] = [{ role: 'system', content: systemPrompt }, ...history];
 
   const firstMessage = await chatCompletion(promptMessages, { tools: [REMEMBER_FACT_TOOL] });
