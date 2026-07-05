@@ -10,12 +10,14 @@ import {
 import { File, Paths } from 'expo-file-system';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { Screen } from '@/components/ui/Screen';
 import { useConversationMessages } from '@/features/coach/hooks/useConversationMessages';
 import { useCreateConversation } from '@/features/coach/hooks/useCreateConversation';
 import { useOngoingConversation } from '@/features/coach/hooks/useOngoingConversation';
+import { PaywallPrompt } from '@/features/premium/components/PaywallPrompt';
+import { useSubscription } from '@/features/premium/hooks/useSubscription';
 import { VoiceOrb, type VoiceOrbState } from '@/features/voice/components/VoiceOrb';
 import { useSendVoiceMessage } from '@/features/voice/hooks/useSendVoiceMessage';
 import { useVoiceSession } from '@/features/voice/hooks/useVoiceSession';
@@ -28,6 +30,7 @@ const STATUS_LABELS: Record<VoiceOrbState, string> = {
 };
 
 export default function Voice() {
+  const { isPremium, isLoading: isSubscriptionLoading } = useSubscription();
   const { data: conversation, isLoading: isConversationLoading } = useOngoingConversation('voice');
   const createConversation = useCreateConversation('voice');
   const { data: messages } = useConversationMessages(conversation?.id);
@@ -49,21 +52,19 @@ export default function Voice() {
   }, []);
 
   useEffect(() => {
-    if (!isConversationLoading && !conversation && !createConversation.isPending) {
-      createConversation.mutate();
-    }
+    if (!isPremium || isConversationLoading || conversation || createConversation.isPending) return;
+    createConversation.mutate();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isConversationLoading, conversation]);
+  }, [isPremium, isConversationLoading, conversation]);
 
   useEffect(() => {
-    if (conversation?.id) {
-      voiceSession.start();
-    }
+    if (!isPremium || !conversation?.id) return undefined;
+    voiceSession.start();
     return () => {
       voiceSession.finish();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [conversation?.id]);
+  }, [isPremium, conversation?.id]);
 
   useEffect(() => {
     if (audioUri && playerStatus.isLoaded && lastPlayedUriRef.current !== audioUri) {
@@ -82,6 +83,32 @@ export default function Voice() {
       setVoiceState('idle');
     }
   }, [playerStatus.playing]);
+
+  if (isSubscriptionLoading) {
+    return (
+      <Screen>
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator />
+        </View>
+      </Screen>
+    );
+  }
+
+  if (!isPremium) {
+    return (
+      <Screen>
+        <View className="mb-3 flex-row items-center">
+          <Pressable onPress={() => router.back()} hitSlop={12}>
+            <Ionicons name="chevron-back" size={24} color="#4F46E5" />
+          </Pressable>
+        </View>
+        <PaywallPrompt
+          title="Unlock Jack Voice"
+          description="Talk to Jack hands-free — upgrade to start speaking with your coach."
+        />
+      </Screen>
+    );
+  }
 
   const lastUserMessage = [...(messages ?? [])].reverse().find((message) => message.role === 'user');
   const lastAssistantMessage = [...(messages ?? [])]

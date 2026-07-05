@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { Screen } from '@/components/ui/Screen';
 import { MessageBubble } from '@/features/coach/components/MessageBubble';
@@ -10,8 +10,11 @@ import { useConversationMessages } from '@/features/coach/hooks/useConversationM
 import { useCreateConversation } from '@/features/coach/hooks/useCreateConversation';
 import { useOngoingConversation } from '@/features/coach/hooks/useOngoingConversation';
 import { useSendMessage } from '@/features/coach/hooks/useSendMessage';
+import { PaywallPrompt } from '@/features/premium/components/PaywallPrompt';
+import { useSubscription } from '@/features/premium/hooks/useSubscription';
 
 export default function Coach() {
+  const { isPremium, isLoading: isSubscriptionLoading } = useSubscription();
   const { data: conversation, isLoading: isConversationLoading } = useOngoingConversation('text');
   const createConversation = useCreateConversation('text');
   const { data: messages } = useConversationMessages(conversation?.id);
@@ -20,11 +23,10 @@ export default function Coach() {
   const scrollViewRef = useRef<ScrollView>(null);
 
   useEffect(() => {
-    if (!isConversationLoading && !conversation && !createConversation.isPending) {
-      createConversation.mutate();
-    }
+    if (!isPremium || isConversationLoading || conversation || createConversation.isPending) return;
+    createConversation.mutate();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isConversationLoading, conversation]);
+  }, [isPremium, isConversationLoading, conversation]);
 
   const handleSend = () => {
     const trimmed = input.trim();
@@ -32,6 +34,27 @@ export default function Coach() {
     setInput('');
     sendMessage.mutate(trimmed);
   };
+
+  if (isSubscriptionLoading) {
+    return (
+      <Screen>
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator />
+        </View>
+      </Screen>
+    );
+  }
+
+  if (!isPremium) {
+    return (
+      <Screen>
+        <PaywallPrompt
+          title="Unlock Jack"
+          description="Chat with your AI coach anytime — upgrade to start the conversation."
+        />
+      </Screen>
+    );
+  }
 
   return (
     <Screen scroll={false}>

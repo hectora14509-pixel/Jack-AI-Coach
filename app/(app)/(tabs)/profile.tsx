@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/Card';
 import { Screen } from '@/components/ui/Screen';
 import { Sheet } from '@/components/ui/Sheet';
 import { useSignOut } from '@/features/auth/hooks/useAuth';
+import { MembershipCard } from '@/features/premium/components/MembershipCard';
 import { useActiveGoal } from '@/features/profile/hooks/useActiveGoal';
 import { usePreferences } from '@/features/profile/hooks/usePreferences';
 import { useProfile } from '@/features/profile/hooks/useProfile';
@@ -45,6 +46,8 @@ export default function Profile() {
           </Text>
         ) : null}
       </View>
+
+      <MembershipCard />
 
       {goal ? (
         <Card className="mb-4">

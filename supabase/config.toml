@@ -1,0 +1,10 @@
+# Minimal Edge Function config — run `supabase init`/`supabase link` for the
+# full project scaffold (project_id, db/api ports, etc.) if you need it.
+# This file only sets what's actually needed so far: RevenueCat calls
+# revenuecat-webhook with its own HMAC signature (verified inside the
+# function itself), not a Supabase user JWT, so platform-level JWT
+# verification has to be disabled for this function specifically or every
+# webhook delivery gets rejected before reaching our code.
+
+[functions.revenuecat-webhook]
+verify_jwt = false
