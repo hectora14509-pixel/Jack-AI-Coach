@@ -1,0 +1,34 @@
+{
+  "expo": {
+    "name": "Jack-AI-Coach",
+    "slug": "Jack-AI-Coach",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "scheme": "jackaicoach",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.jackaicoach.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.jackaicoach.app"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-splash-screen",
+      "expo-font",
+      "@react-native-community/datetimepicker"
+    ]
+  }
+}
