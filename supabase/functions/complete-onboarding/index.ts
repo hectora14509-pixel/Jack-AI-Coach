@@ -1,6 +1,7 @@
 import { z } from 'npm:zod@^4';
 
 import { corsHeaders } from '../_shared/cors.ts';
+import { embedText } from '../_shared/openai.ts';
 import { createAdminClient, createUserClient } from '../_shared/supabaseClients.ts';
 
 const payloadSchema = z.object({
@@ -29,31 +30,6 @@ const payloadSchema = z.object({
   }),
   referralCode: z.string().trim().optional(),
 });
-
-async function embedText(text: string): Promise<number[] | null> {
-  const apiKey = Deno.env.get('OPENAI_API_KEY');
-  if (!apiKey) return null;
-
-  try {
-    const response = await fetch('https://api.openai.com/v1/embeddings', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ model: 'text-embedding-3-small', input: text }),
-    });
-    if (!response.ok) {
-      console.error('OpenAI embeddings request failed', await response.text());
-      return null;
-    }
-    const json = await response.json();
-    return json.data?.[0]?.embedding ?? null;
-  } catch (error) {
-    console.error('OpenAI embeddings request threw', error);
-    return null;
-  }
-}
 
 function generateReferralCode(): string {
   return crypto.randomUUID().replace(/-/g, '').slice(0, 8).toUpperCase();
