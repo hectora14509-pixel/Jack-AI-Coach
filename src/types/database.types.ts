@@ -128,7 +128,15 @@ export interface Database {
           name: string;
         };
         Update: Partial<Database['public']['Tables']['workout_days']['Row']>;
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: 'workout_days_program_id_fkey';
+            columns: ['program_id'];
+            isOneToOne: false;
+            referencedRelation: 'workout_programs';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       workout_day_exercises: {
         Row: {
@@ -150,7 +158,22 @@ export interface Database {
           order_index: number;
         };
         Update: Partial<Database['public']['Tables']['workout_day_exercises']['Row']>;
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: 'workout_day_exercises_workout_day_id_fkey';
+            columns: ['workout_day_id'];
+            isOneToOne: false;
+            referencedRelation: 'workout_days';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'workout_day_exercises_exercise_id_fkey';
+            columns: ['exercise_id'];
+            isOneToOne: false;
+            referencedRelation: 'exercises';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       workout_logs: {
         Row: {
@@ -167,7 +190,15 @@ export interface Database {
         };
         Insert: Partial<Database['public']['Tables']['workout_logs']['Row']> & { user_id: string };
         Update: Partial<Database['public']['Tables']['workout_logs']['Row']>;
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: 'workout_logs_workout_day_id_fkey';
+            columns: ['workout_day_id'];
+            isOneToOne: false;
+            referencedRelation: 'workout_days';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       workout_log_sets: {
         Row: {
@@ -186,7 +217,22 @@ export interface Database {
           set_index: number;
         };
         Update: Partial<Database['public']['Tables']['workout_log_sets']['Row']>;
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: 'workout_log_sets_workout_log_id_fkey';
+            columns: ['workout_log_id'];
+            isOneToOne: false;
+            referencedRelation: 'workout_logs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'workout_log_sets_exercise_id_fkey';
+            columns: ['exercise_id'];
+            isOneToOne: false;
+            referencedRelation: 'exercises';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       food_items: {
         Row: {
