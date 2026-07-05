@@ -288,7 +288,22 @@ export interface Database {
           food_item_id: string;
         };
         Update: Partial<Database['public']['Tables']['meal_log_items']['Row']>;
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: 'meal_log_items_meal_log_id_fkey';
+            columns: ['meal_log_id'];
+            isOneToOne: false;
+            referencedRelation: 'meal_logs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'meal_log_items_food_item_id_fkey';
+            columns: ['food_item_id'];
+            isOneToOne: false;
+            referencedRelation: 'food_items';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       nutrition_targets: {
         Row: {
