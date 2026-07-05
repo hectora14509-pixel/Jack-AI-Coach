@@ -9,6 +9,13 @@
  * (X-RevenueCat-Webhook-Signature: t=<unix_ts>,v1=<hex_hmac>), not a
  * Supabase JWT — see supabase/config.toml for the matching verify_jwt=false
  * override this function needs.
+ *
+ * Also completes the growth loop (Phase 10): a referral only counts once the
+ * referred user actually subscribes, so the first time their entitlement
+ * goes active, any pending `referrals` row for them is marked
+ * completed+rewarded and the referrer's `first-referral` achievement is
+ * unlocked directly (the nightly achievement-check function only needs to
+ * catch multi-referral milestones like `referral-3`).
  */
 
 import { corsHeaders } from '../_shared/cors.ts';
@@ -89,6 +96,42 @@ async function verifySignature(
   return timingSafeEqual(computedSignature, providedSignature);
 }
 
+// deno-lint-ignore no-explicit-any
+async function rewardReferralIfPending(admin: any, referredId: string): Promise<void> {
+  const { data: referral } = await admin
+    .from('referrals')
+    .select('id, referrer_id')
+    .eq('referred_id', referredId)
+    .eq('status', 'pending')
+    .maybeSingle();
+
+  if (!referral) return;
+
+  await admin
+    .from('referrals')
+    .update({
+      status: 'rewarded',
+      completed_at: new Date().toISOString(),
+      reward_granted_at: new Date().toISOString(),
+    })
+    .eq('id', referral.id);
+
+  const { data: achievement } = await admin
+    .from('achievements')
+    .select('id')
+    .eq('slug', 'first-referral')
+    .maybeSingle();
+
+  if (achievement) {
+    await admin
+      .from('user_achievements')
+      .upsert(
+        { user_id: referral.referrer_id, achievement_id: achievement.id },
+        { onConflict: 'user_id,achievement_id', ignoreDuplicates: true }
+      );
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -165,6 +208,12 @@ Deno.serve(async (req) => {
         // Log but still acknowledge the webhook — a malformed/unknown user
         // shouldn't cause RevenueCat to keep retrying delivery forever.
         console.error('Failed to upsert subscription', upsertError);
+      } else if (newStatus === 'active') {
+        try {
+          await rewardReferralIfPending(admin, appUserId);
+        } catch (error) {
+          console.error('Referral reward failed', error);
+        }
       }
     }
 

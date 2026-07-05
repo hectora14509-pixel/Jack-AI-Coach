@@ -1,6 +1,8 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Link, router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import type { ViewShotRef } from 'react-native-view-shot';
 
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -12,6 +14,8 @@ import { HabitRow } from '@/features/habits/components/HabitRow';
 import { useArchiveHabit } from '@/features/habits/hooks/useArchiveHabit';
 import { useHabitsWithStreaks } from '@/features/habits/hooks/useHabitsWithStreaks';
 import { useToggleHabitToday } from '@/features/habits/hooks/useToggleHabitToday';
+import { ShareCard } from '@/features/growth/components/ShareCard';
+import { useShareCard } from '@/features/growth/hooks/useShareCard';
 import { CheckInSheet } from '@/features/progress/components/CheckInSheet';
 import { useLatestWeight } from '@/features/progress/hooks/useLatestWeight';
 import { useLogWeight } from '@/features/progress/hooks/useLogWeight';
@@ -29,7 +33,29 @@ export default function Progress() {
 
   const [checkInVisible, setCheckInVisible] = useState(false);
   const [weightSheetVisible, setWeightSheetVisible] = useState(false);
+  const [shareSheetVisible, setShareSheetVisible] = useState(false);
   const [weightInput, setWeightInput] = useState(70);
+  const [isSharing, setIsSharing] = useState(false);
+
+  const shareCardRef = useRef<ViewShotRef>(null);
+  const shareProgress = useShareCard(shareCardRef, 'weight_milestone');
+
+  const bestHabitStreak = (habits ?? []).reduce((max, habit) => Math.max(max, habit.streak), 0);
+  const weightDeltaKg =
+    weightHistory && weightHistory.length >= 2
+      ? Math.round((weightHistory[0]!.weight_kg - weightHistory[weightHistory.length - 1]!.weight_kg) * 10) /
+        10
+      : 0;
+
+  const handleShareProgress = async () => {
+    setIsSharing(true);
+    try {
+      await shareProgress();
+      setShareSheetVisible(false);
+    } finally {
+      setIsSharing(false);
+    }
+  };
 
   useEffect(() => {
     if (weightSheetVisible) {
@@ -39,7 +65,12 @@ export default function Progress() {
 
   return (
     <Screen>
-      <Text className="mb-6 font-bold text-3xl text-ink dark:text-ink-dark">Progress</Text>
+      <View className="mb-6 flex-row items-center justify-between">
+        <Text className="font-bold text-3xl text-ink dark:text-ink-dark">Progress</Text>
+        <Pressable onPress={() => setShareSheetVisible(true)} hitSlop={8}>
+          <Ionicons name="share-outline" size={22} color="#4F46E5" />
+        </Pressable>
+      </View>
 
       <Card className="mb-4">
         <View className="flex-row items-center justify-between">
@@ -118,6 +149,33 @@ export default function Progress() {
           onPress={() => logWeight.mutate(weightInput, { onSuccess: () => setWeightSheetVisible(false) })}
           disabled={logWeight.isPending}
         />
+      </Sheet>
+
+      <Sheet visible={shareSheetVisible} onClose={() => setShareSheetVisible(false)}>
+        <View className="items-center">
+          <View className="mb-4 items-center">
+            {weightDeltaKg > 0 ? (
+              <ShareCard
+                ref={shareCardRef}
+                title="lost with Jack"
+                value={`${weightDeltaKg} kg`}
+                subtitle="Training smarter, one day at a time."
+              />
+            ) : (
+              <ShareCard
+                ref={shareCardRef}
+                title="day streak"
+                value={String(bestHabitStreak)}
+                subtitle="Building better habits with Jack."
+              />
+            )}
+          </View>
+          <Button
+            label={isSharing ? 'Sharing…' : 'Share'}
+            onPress={handleShareProgress}
+            disabled={isSharing}
+          />
+        </View>
       </Sheet>
     </Screen>
   );

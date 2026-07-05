@@ -1,5 +1,7 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
@@ -48,6 +50,26 @@ export default function Profile() {
       </View>
 
       <MembershipCard />
+
+      <Card className="mb-4">
+        <Text className="mb-1 font-semibold text-lg text-ink dark:text-ink-dark">Growth</Text>
+        <NavRow
+          icon="people-outline"
+          label="Invite friends"
+          onPress={() => router.push('/(app)/growth/referrals')}
+        />
+        <NavRow
+          icon="trophy-outline"
+          label="Achievements"
+          onPress={() => router.push('/(app)/growth/achievements')}
+        />
+        <NavRow
+          icon="flag-outline"
+          label="Challenges"
+          onPress={() => router.push('/(app)/growth/challenges')}
+          last
+        />
+      </Card>
 
       {goal ? (
         <Card className="mb-4">
@@ -127,5 +149,32 @@ function ProfileRow({ label, value, last = false }: { label: string; value?: str
       <Text className="text-ink-muted dark:text-ink-muted-dark">{label}</Text>
       <Text className="font-medium text-ink dark:text-ink-dark">{value}</Text>
     </View>
+  );
+}
+
+function NavRow({
+  icon,
+  label,
+  onPress,
+  last = false,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  onPress: () => void;
+  last?: boolean;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      className={`flex-row items-center justify-between py-3 ${
+        last ? '' : 'border-b border-border dark:border-border-dark'
+      }`}
+    >
+      <View className="flex-row items-center gap-3">
+        <Ionicons name={icon} size={20} color="#4F46E5" />
+        <Text className="font-medium text-base text-ink dark:text-ink-dark">{label}</Text>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color="#9CA3AF" />
+    </Pressable>
   );
 }
