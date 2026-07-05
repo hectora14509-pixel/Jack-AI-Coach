@@ -401,7 +401,15 @@ export interface Database {
         };
         Insert: Partial<Database['public']['Tables']['habit_logs']['Row']> & { habit_id: string };
         Update: Partial<Database['public']['Tables']['habit_logs']['Row']>;
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: 'habit_logs_habit_id_fkey';
+            columns: ['habit_id'];
+            isOneToOne: false;
+            referencedRelation: 'habits';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       daily_check_ins: {
         Row: {
