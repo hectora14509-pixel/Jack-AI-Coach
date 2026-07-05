@@ -1,9 +1,9 @@
 /**
  * Thin service layer around the OpenAI HTTP API. Every Edge Function that
- * needs OpenAI (complete-onboarding, coach-chat, ...) goes through this
- * module instead of calling `fetch` directly, so there is exactly one place
- * that knows the request/response shape and one place to change if the API
- * changes.
+ * needs OpenAI (complete-onboarding, coach-chat, voice-chat, ...) goes
+ * through this module instead of calling `fetch` directly, so there is
+ * exactly one place that knows the request/response shape and one place to
+ * change if the API changes.
  */
 
 export interface ToolCall {
@@ -97,6 +97,39 @@ export async function embedText(text: string): Promise<number[] | null> {
     return json.data?.[0]?.embedding ?? null;
   } catch (error) {
     console.error('OpenAI embeddings request threw', error);
+    return null;
+  }
+}
+
+export async function transcribeAudio(audioBlob: Blob, filename: string): Promise<string | null> {
+  const apiKey = Deno.env.get('OPENAI_API_KEY');
+  if (!apiKey) {
+    console.error('OPENAI_API_KEY is not configured');
+    return null;
+  }
+
+  try {
+    const formData = new FormData();
+    formData.append('file', audioBlob, filename);
+    formData.append('model', 'whisper-1');
+
+    const response = await fetch('https://api.openai.com/v1/audio/transcriptions', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: formData,
+    });
+
+    if (!response.ok) {
+      console.error('OpenAI transcription request failed', await response.text());
+      return null;
+    }
+
+    const json = await response.json();
+    return json.text ?? null;
+  } catch (error) {
+    console.error('OpenAI transcription request threw', error);
     return null;
   }
 }

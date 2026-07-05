@@ -12,8 +12,8 @@ import { useOngoingConversation } from '@/features/coach/hooks/useOngoingConvers
 import { useSendMessage } from '@/features/coach/hooks/useSendMessage';
 
 export default function Coach() {
-  const { data: conversation, isLoading: isConversationLoading } = useOngoingConversation();
-  const createConversation = useCreateConversation();
+  const { data: conversation, isLoading: isConversationLoading } = useOngoingConversation('text');
+  const createConversation = useCreateConversation('text');
   const { data: messages } = useConversationMessages(conversation?.id);
   const sendMessage = useSendMessage(conversation?.id);
   const [input, setInput] = useState('');
@@ -37,9 +37,14 @@ export default function Coach() {
     <Screen scroll={false}>
       <View className="mb-3 flex-row items-center justify-between">
         <Text className="font-bold text-2xl text-ink dark:text-ink-dark">Jack</Text>
-        <Pressable onPress={() => router.push('/(app)/coach/memories')} hitSlop={8}>
-          <Ionicons name="sparkles-outline" size={22} color="#4F46E5" />
-        </Pressable>
+        <View className="flex-row items-center gap-4">
+          <Pressable onPress={() => router.push('/(app)/coach/voice')} hitSlop={8}>
+            <Ionicons name="mic-outline" size={22} color="#4F46E5" />
+          </Pressable>
+          <Pressable onPress={() => router.push('/(app)/coach/memories')} hitSlop={8}>
+            <Ionicons name="sparkles-outline" size={22} color="#4F46E5" />
+          </Pressable>
+        </View>
       </View>
 
       <ScrollView
