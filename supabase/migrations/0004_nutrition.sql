@@ -32,7 +32,7 @@ create policy "food_items_modify_own_custom" on public.food_items
 create policy "food_items_delete_own_custom" on public.food_items
   for delete using (is_custom and created_by = auth.uid());
 
-create index food_items_name_trgm_idx on public.food_items using gin (name gin_trgm_ops);
+create index food_items_name_trgm_idx on public.food_items using gin (name extensions.gin_trgm_ops);
 
 create trigger food_items_set_updated_at
   before update on public.food_items
