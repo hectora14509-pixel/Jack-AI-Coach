@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View } from 'react-native';
 
 import { Screen } from '@/components/ui/Screen';
 import { MessageBubble } from '@/features/coach/components/MessageBubble';
@@ -20,7 +20,7 @@ export default function Coach() {
   const { data: messages } = useConversationMessages(conversation?.id);
   const sendMessage = useSendMessage(conversation?.id);
   const [input, setInput] = useState('');
-  const scrollViewRef = useRef<ScrollView>(null);
+  const listRef = useRef<FlatList>(null);
 
   useEffect(() => {
     if (!isPremium || isConversationLoading || conversation || createConversation.isPending) return;
@@ -70,18 +70,17 @@ export default function Coach() {
         </View>
       </View>
 
-      <ScrollView
-        ref={scrollViewRef}
+      <FlatList
+        ref={listRef}
         className="flex-1"
         contentContainerClassName="pb-4"
-        onContentSizeChange={() => scrollViewRef.current?.scrollToEnd({ animated: true })}
+        data={messages ?? []}
+        keyExtractor={(message) => message.id}
+        renderItem={({ item }) => <MessageBubble role={item.role} content={item.content} />}
+        ListFooterComponent={sendMessage.isPending ? <TypingIndicator /> : null}
+        onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
         showsVerticalScrollIndicator={false}
-      >
-        {(messages ?? []).map((message) => (
-          <MessageBubble key={message.id} role={message.role} content={message.content} />
-        ))}
-        {sendMessage.isPending ? <TypingIndicator /> : null}
-      </ScrollView>
+      />
 
       <View className="flex-row items-end gap-2 pt-2">
         <TextInput

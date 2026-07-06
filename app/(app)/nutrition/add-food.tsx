@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Link, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
@@ -61,35 +61,36 @@ export default function AddFood() {
 
       {isLoading ? (
         <ActivityIndicator />
+      ) : debouncedQuery.trim().length <= 1 ? (
+        <Text className="text-ink-muted dark:text-ink-muted-dark">Start typing to search foods.</Text>
+      ) : results?.length === 0 ? (
+        <Text className="text-ink-muted dark:text-ink-muted-dark">No foods found.</Text>
       ) : (
-        <View className="flex-1">
-          {debouncedQuery.trim().length <= 1 ? (
-            <Text className="text-ink-muted dark:text-ink-muted-dark">Start typing to search foods.</Text>
-          ) : results?.length === 0 ? (
-            <Text className="text-ink-muted dark:text-ink-muted-dark">No foods found.</Text>
-          ) : (
-            results?.map((food) => (
-              <Pressable
-                key={food.id}
-                onPress={() => {
-                  setSelected(food);
-                  setServings(1);
-                }}
-                className="flex-row items-center justify-between border-b border-border py-3 dark:border-border-dark"
-              >
-                <View className="flex-1 pr-3">
-                  <Text className="font-medium text-ink dark:text-ink-dark" numberOfLines={1}>
-                    {food.name}
-                  </Text>
-                  <Text className="text-ink-muted text-sm dark:text-ink-muted-dark">
-                    Per {food.serving_size_qty} {food.serving_size_unit}
-                  </Text>
-                </View>
-                <Text className="text-ink-muted dark:text-ink-muted-dark">{food.calories} kcal</Text>
-              </Pressable>
-            ))
+        <FlatList
+          className="flex-1"
+          data={results ?? []}
+          keyExtractor={(food) => food.id}
+          keyboardShouldPersistTaps="handled"
+          renderItem={({ item: food }) => (
+            <Pressable
+              onPress={() => {
+                setSelected(food);
+                setServings(1);
+              }}
+              className="flex-row items-center justify-between border-b border-border py-3 dark:border-border-dark"
+            >
+              <View className="flex-1 pr-3">
+                <Text className="font-medium text-ink dark:text-ink-dark" numberOfLines={1}>
+                  {food.name}
+                </Text>
+                <Text className="text-ink-muted text-sm dark:text-ink-muted-dark">
+                  Per {food.serving_size_qty} {food.serving_size_unit}
+                </Text>
+              </View>
+              <Text className="text-ink-muted dark:text-ink-muted-dark">{food.calories} kcal</Text>
+            </Pressable>
           )}
-        </View>
+        />
       )}
 
       <Link href="/(app)/nutrition/new-food" className="mt-4 text-center text-brand-600">
