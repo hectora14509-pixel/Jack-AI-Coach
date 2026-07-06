@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Switch, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
@@ -13,6 +13,7 @@ import { MembershipCard } from '@/features/premium/components/MembershipCard';
 import { useActiveGoal } from '@/features/profile/hooks/useActiveGoal';
 import { usePreferences } from '@/features/profile/hooks/usePreferences';
 import { useProfile } from '@/features/profile/hooks/useProfile';
+import { useUpdatePreferences } from '@/features/profile/hooks/useUpdatePreferences';
 import { equipmentLabels } from '@/constants/equipment';
 import {
   activityLevelLabels,
@@ -30,6 +31,7 @@ export default function Profile() {
   const { data: profile } = useProfile();
   const { data: goal } = useActiveGoal();
   const { data: preferences } = usePreferences();
+  const updatePreferences = useUpdatePreferences();
   const signOut = useSignOut();
 
   const memberSince = profile?.created_at
@@ -109,8 +111,15 @@ export default function Profile() {
           <ProfileRow
             label="Coach tone"
             value={coachToneLabels[preferences.coach_tone as keyof typeof coachToneLabels]}
-            last
           />
+          <View className="flex-row items-center justify-between py-2">
+            <Text className="text-ink-muted dark:text-ink-muted-dark">Reminders &amp; nudges</Text>
+            <Switch
+              value={preferences.notification_opt_in}
+              onValueChange={(value) => updatePreferences.mutate({ notification_opt_in: value })}
+              disabled={updatePreferences.isPending}
+            />
+          </View>
         </Card>
       ) : null}
 

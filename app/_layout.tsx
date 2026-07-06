@@ -15,6 +15,8 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useSessionListener } from '@/features/auth/hooks/useSessionListener';
+import { useNotificationResponseRouter } from '@/features/notifications/hooks/useNotificationResponseRouter';
+import { usePushNotificationsSync } from '@/features/notifications/hooks/usePushNotificationsSync';
 import { usePurchasesSync } from '@/features/premium/hooks/usePurchasesSync';
 import { queryClient } from '@/lib/queryClient';
 import { useSessionStore } from '@/store/session.store';
@@ -24,6 +26,8 @@ SplashScreen.preventAutoHideAsync();
 function RootLayoutNav() {
   useSessionListener();
   usePurchasesSync();
+  usePushNotificationsSync();
+  useNotificationResponseRouter();
 
   const isInitialized = useSessionStore((state) => state.isInitialized);
   const [fontsLoaded, fontError] = useFonts({
