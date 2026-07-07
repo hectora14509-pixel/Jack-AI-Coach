@@ -4,7 +4,14 @@ export async function signUpWithEmail(email: string, password: string, fullName:
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { data: { full_name: fullName } },
+    options: {
+      data: { full_name: fullName },
+      // Matches the app's URI scheme (see app.json) and the project's Auth
+      // redirect allow list — only exercised once email confirmation is
+      // re-enabled with real SMTP (see mailer_autoconfirm in Supabase Auth
+      // config, currently true for development).
+      emailRedirectTo: 'jackaicoach://',
+    },
   });
   if (error) throw error;
   return data;
