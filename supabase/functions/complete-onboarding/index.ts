@@ -1,7 +1,6 @@
 import { z } from 'npm:zod@^4';
 
 import { corsHeaders } from '../_shared/cors.ts';
-import { embedText } from '../_shared/openai.ts';
 import { createAdminClient, createUserClient } from '../_shared/supabaseClients.ts';
 
 const payloadSchema = z.object({
@@ -101,19 +100,20 @@ Deno.serve(async (req) => {
 
     if (preferencesError) throw preferencesError;
 
-    // Best-effort: seed AI Memory from onboarding notes. Never block onboarding on this.
+    // Best-effort: seed AI Memory from onboarding notes. Never block onboarding
+    // on this, and never call OpenAI here — onboarding must stay 100% AI-free.
+    // Embeddings are backfilled lazily by generateJackReply the first time the
+    // user actually talks to Jack (see _shared/jackAssistant.ts).
     const noteEntries: Array<{ type: 'injury' | 'general'; content: string }> = [];
     if (body.notes.injuries) noteEntries.push({ type: 'injury', content: body.notes.injuries });
     if (body.notes.general) noteEntries.push({ type: 'general', content: body.notes.general });
 
     for (const note of noteEntries) {
       try {
-        const embedding = await embedText(note.content);
         await admin.from('ai_memory').insert({
           user_id: user.id,
           memory_type: note.type,
           content: note.content,
-          embedding,
           confidence: 1,
         });
       } catch (error) {

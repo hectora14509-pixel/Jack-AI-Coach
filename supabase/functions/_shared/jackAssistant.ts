@@ -43,6 +43,7 @@ const REMEMBER_FACT_TOOL: ToolDefinition = {
 const SUPERSEDE_SIMILARITY_THRESHOLD = 0.92;
 const HISTORY_LIMIT = 20;
 const MEMORY_MATCH_COUNT = 5;
+const EMBEDDING_BACKFILL_LIMIT = 10;
 
 interface Profile {
   full_name: string | null;
@@ -192,6 +193,32 @@ async function saveMemoryFact(
 }
 
 /**
+ * Onboarding intentionally seeds ai_memory rows without embeddings (the
+ * questionnaire stays 100% AI-free — see complete-onboarding). This backfills
+ * them the first time the user actually talks to Jack, so the OpenAI cost is
+ * paid only when AI assistance is actually requested, never at registration.
+ */
+async function backfillMemoryEmbeddings(
+  // deno-lint-ignore no-explicit-any
+  admin: any,
+  userId: string
+): Promise<void> {
+  const { data: unembedded } = await admin
+    .from('ai_memory')
+    .select('id, content')
+    .eq('user_id', userId)
+    .eq('status', 'active')
+    .is('embedding', null)
+    .limit(EMBEDDING_BACKFILL_LIMIT);
+
+  for (const memory of unembedded ?? []) {
+    const embedding = await embedText(memory.content);
+    if (!embedding) continue;
+    await admin.from('ai_memory').update({ embedding }).eq('id', memory.id);
+  }
+}
+
+/**
  * Inserts the user's message, assembles context, gets Jack's reply (running
  * any remember_fact tool calls along the way), persists the assistant
  * message, and returns it.
@@ -246,6 +273,8 @@ export async function generateJackReply(
   const history: ChatMessage[] = (historyResult.data ?? []).reverse();
   const signals: CoachingSignal | null = signalResult.data;
   const recentAdaptations: AdaptationEvent[] = adaptationsResult.data ?? [];
+
+  await backfillMemoryEmbeddings(admin, userId);
 
   let memories: Memory[] = [];
   if (queryEmbedding) {
