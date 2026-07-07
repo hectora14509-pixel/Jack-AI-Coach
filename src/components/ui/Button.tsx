@@ -1,3 +1,4 @@
+import { cssInterop } from 'nativewind';
 import { forwardRef } from 'react';
 import { Pressable, Text, type PressableProps } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -23,6 +24,15 @@ const SIZE_STYLES = {
 } as const;
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+// NativeWind only wires up `className` -> style interop for the exact
+// component references it knows about (it registers the plain `Pressable`
+// from 'react-native' internally). `Animated.createAnimatedComponent(...)`
+// returns a brand new component, so without this it silently drops every
+// className-driven style (most critically background color — the button
+// still renders, sized and clickable, just visually invisible: white text
+// on a transparent background).
+cssInterop(AnimatedPressable, { className: 'style' });
 
 export interface ButtonProps extends Omit<PressableProps, 'children'> {
   label: string;
